@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ארץ עיר — משחק עברית אינטראקטיבי</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              indigo: '#4F46E5',
+              violet: '#7C3AED',
+              amber: '#F59E0B',
+              emerald: '#10B981',
+              rose: '#F43F5E',
+              sky: '#0EA5E9',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -10px rgba(79, 70, 229, 0.12)',
+            'card': '0 4px 20px -4px rgba(15, 23, 42, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Heebo', sans-serif;
+      background: radial-gradient(circle at top right, #EEF2FF 0%, #F8FAFC 45%, #FEF3C7 120%);
+      min-height: 100vh;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.82); opacity: 0.4; }
+      70% { transform: scale(1.06); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-letter-pop {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .animate-urgent {
+      animation: pulseUrgent 0.8s ease-in-out infinite;
+    }
+
+    /* Subtle custom scrollbar for history & hints */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-7">
+    <!-- Top Header -->
+    <header class="bg-white/90 backdrop-blur border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-card mb-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-amber-500 flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-md shrink-0">
+          א״ע
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">ארץ עיר</h1>
+            <span id="round-badge" class="px-2.5 py-0.5 text-xs sm:text-sm font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              סיבוב 1
+            </span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+              נוצר על ידי עפרי בן זאב
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            סובבו אות, מלאו קטגוריות במהירות ואשרו ניקוד לבד או עם חברים
+          </p>
+        </div>
+      </div>
+
+      <!-- Global Controls: Total Score, Sound Toggle, Bonus Toggle, Reset -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="bg-gradient-to-l from-indigo-600 to-violet-600 text-white px-4 py-2 rounded-2xl shadow-sm flex items-center gap-2.5">
+          <span class="text-xs sm:text-sm font-medium text-indigo-100">ניקוד כולל</span>
+          <span id="total-score-display" class="text-xl sm:text-2xl font-black tabular-nums">0</span>
+        </div>
+
+        <button
+          id="bonus-toggle-btn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border transition-all cursor-pointer flex items-center gap-1.5 bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+          title="הוסף או הסר קטגוריית בונוס"
+        >
+          <span id="bonus-icon">✨</span>
+          <span id="bonus-label">בונוס: מפורסם / סרט</span>
+        </button>
+
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all cursor-pointer flex items-center gap-1.5"
+          title="השתק או הפעל צלילים"
+        >
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">צלילים פעילים</span>
+        </button>
+
+        <button
+          id="reset-game-btn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all cursor-pointer flex items-center gap-1.5"
+        >
+          <span>↺</span>
+          <span>איפוס משחק</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-blocking Notification Banner -->
+    <div id="status-banner" class="hidden mb-4 px-4 py-3 rounded-2xl text-sm font-semibold border transition-all flex items-center justify-between gap-3">
+      <span id="status-banner-text"></span>
+      <button id="status-banner-close" type="button" class="text-xs opacity-70 hover:opacity-100 cursor-pointer font-bold">✕</button>
+    </div>
+
+    <!-- Main Grid: Left/Top Wheel + Timer + History, Right/Main Categories & Scoring -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Sidebar Column (4 cols on desktop) -->
+      <aside class="lg:col-span-4 space-y-5">
+        <!-- Letter Spinner Wheel Card -->
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft text-center">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">גלגל האותיות</h2>
+            <span id="used-letters-count" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+              0 / 22 אותיות שוחקו
+            </span>
+          </div>
+
+          <!-- Visual Spinner Dial -->
+          <div class="relative mx-auto w-44 h-44 sm:w-48 sm:h-48 my-3 flex items-center justify-center">
+            <!-- Outer decorative ring -->
+            <div
+              id="wheel-ring"
+              class="w-full h-full rounded-full p-2.5 bg-gradient-to-tr from-indigo-500 via-violet-500 to-amber-400 shadow-lg transition-transform duration-150"
+            >
+              <div class="w-full h-full rounded-full bg-white flex flex-col items-center justify-center relative border-4 border-indigo-50">
+                <span class="text-xs font-bold text-slate-400 tracking-wide mb-0.5">האות הפעילה</span>
+                <div id="current-letter-display" class="text-6xl sm:text-7xl font-black text-indigo-700 leading-none select-none">
+                  א
+                </div>
+                <span id="letter-status-pill" class="mt-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  מוכן למשחק
+                </span>
+              </div>
+            </div>
+            <!-- Top pointer indicator -->
+            <div class=" -top-2.5 left-1/2 -translate-x-1/2 absolute w-6 h-6 bg-amber-400 rotate-45 rounded-sm border-2 border-white shadow"></div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5 mt-4">
+            <button
+              id="spin-letter-btn"
+              type="button"
+              class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span>🎡</span>
+              <span>סובב אות / הגרל אות</span>
+            </button>
+          </div>
+
+          <!-- Quick Letter Strip (22 standard Hebrew letters) -->
+          <div class="mt-4 pt-4 border-t border-slate-100">
+            <p class="text-xs font-semibold text-slate-400 mb-2 text-right">בחירה ישירה או סימון אותיות משומשות:</p>
+            <div id="letter-chips-grid" class="flex flex-wrap gap-1.5 justify-center"></div>
+          </div>
+        </section>
+
+        <!-- Round Timer Card -->
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">שעון סיבוב</h2>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-bold text-slate-600 select-none">
+              <input id="no-timer-checkbox" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+              <span>ללא טיימר</span>
+            </label>
+          </div>
+
+          <div id="timer-box" class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 text-center transition-colors">
+            <div id="timer-display" class="text-4xl sm:text-5xl font-black tabular-nums text-slate-800">
+              01:00
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              סובבו אות, מלאו קטגוריות במהירות וצברו נקודות אוטומטית לפי החוקים
+            </p>
+          </div>
+
+          <!-- Duration presets -->
+          <div id="timer-presets" class="grid grid-cols-3 gap-2 mt-3">
+            <button type="button" data-seconds="30" class="timer-preset-btn py-1.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer transition">
+              30 שנ׳
+            </button>
+            <button type="button" data-seconds="60" class="timer-preset-btn py-1.5 px-2 rounded-xl text-xs font-bold border border-indigo-300 bg-indigo-50 text-indigo-700 cursor-pointer transition">
+              60 שנ׳
+            </button>
+            <button type="button" data-seconds="90" class="timer-preset-btn py-1.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer transition">
+              90 שנ׳
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 mt-3">
+            <button
+              id="timer-start-pause-btn"
+              type="button"
+              class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition cursor-pointer"
+            >
+              ▶ התחל טיימר
+            </button>
+            <button
+              id="timer-reset-btn"
+              type="button"
+              class="py-2.5 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition cursor-pointer"
+            >
+              איפוס
+            </button>
+          </div>
+        </section>
+
+        <!-- Round History & Scoreboard Card -->
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">לוח ניקוד והיסטוריה</h2>
+            <span id="rounds-played-badge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">
+              0 סיבובים הושלמו
+            </span>
+          </div>
+
+          <div id="history-container" class="space-y-2.5 max-h-72 overflow-y-auto pr-0.5">
+            <div id="empty-history-msg" class="text-center py-6 px-3 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-slate-400 text-sm">
+              עדיין אין סיבובים שהסתיימו. מלאו מילים ולחצו על "סיום סיבוב"!
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Main Categories & Scoring Area (8 cols on desktop) -->
+      <main class="lg:col-span-8 space-y-5">
+        <section class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-soft">
+          <!-- Top Action Strip inside Categories Card -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2 flex-wrap">
+                <span>מילוי קטגוריות לאות</span>
+                <span id="active-letter-heading" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-600 text-white font-black text-xl shadow-sm">
+                  א
+                </span>
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                הניקוד מחושב אוטומטית לפי התאמת האות הראשונה והמילון השמור (ללא שינוי ידני)
+              </p>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-2.5 flex items-center justify-between sm:justify-end gap-3 shrink-0">
+              <span class="text-xs font-bold text-slate-500">ניקוד סיבוב נוכחי</span>
+              <span id="current-round-score" class="text-2xl font-black text-indigo-700 tabular-nums">0</span>
+            </div>
+          </div>
+
+          <!-- Scoring Rules Legend -->
+          <div class="mb-4 px-3.5 py-2.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-950 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span class="font-extrabold text-indigo-800">חוקי ניקוד אוטומטיים (מתקבלות תשובות אמיתיות בלבד; הפרידו בפסיק <code class="bg-white px-1 rounded border border-indigo-200">,</code>):</span>
+            <span>• תשובת המילון הראשית בלבד = <strong>5 נק׳</strong></span>
+            <span>• תשובה ראשית + תשובה אמיתית נוספת = <strong>10 נק׳</strong></span>
+            <span>• 2 תשובות אמיתיות מחוץ לתשובה הראשית = <strong>15 נק׳</strong></span>
+          </div>
+
+          <!-- Categories List -->
+          <div id="categories-list" class="space-y-3.5"></div>
+
+          <!-- Bottom Round Actions -->
+          <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <button
+              id="clear-inputs-btn"
+              type="button"
+              class="py-3 px-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition cursor-pointer"
+            >
+              נקה שדות בסיבוב זה
+            </button>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <button
+                id="finish-round-btn"
+                type="button"
+                class="py-3.5 px-6 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-black text-sm sm:text-base shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>✓</span>
+                <span>סיום סיבוב ושמירת ניקוד</span>
+              </button>
+
+              <button
+                id="next-round-btn"
+                type="button"
+                class="hidden py-3.5 px-6 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.99] text-white font-black text-sm sm:text-base shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>🎲</span>
+                <span>סיבוב הבא (אות חדשה)</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & CATEGORIES
+      // =========================================================================
+      const HEBREW_LETTERS = [
+        'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'כ',
+        'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ', 'ק', 'ר', 'ש', 'ת'
+      ];
+
+      // Standard categories + optional bonus category (no word hints or examples)
+      const BASE_CATEGORIES = [
+        { id: 'eretz', name: 'ארץ', emoji: '🌍' },
+        { id: 'ir', name: 'עיר', emoji: '🏙️' },
+        { id: 'hai', name: 'חי', emoji: '🐾' },
+        { id: 'tzomeah', name: 'צומח', emoji: '🌿' },
+        { id: 'domem', name: 'דומם', emoji: '🪑' },
+        { id: 'yeled', name: 'ילד', emoji: '👦' },
+        { id: 'yalda', name: 'ילדה', emoji: '👧' },
+        { id: 'miktzoa', name: 'מקצוע', emoji: '🩺' },
+      ];
+
+      const BONUS_CATEGORY = {
+        id: 'bonus',
+        name: 'בונוס: סרט / סדרה / מפורסם',
+        emoji: '🌟',
+        isBonus: true,
+      };
+
+      // =========================================================================
+      // 1B. COMPREHENSIVE VALIDATED DICTIONARY (REAL HEBREW ANSWERS ONLY)
+      // Index 0 in each array is the primary "reserved dictionary answer" (5 pts).
+      // All other entries in the array are real, valid answers for that category.
+      // Any invented/non-existent word not in this list is rejected (0 pts).
+      // Never shown as hints during play; primary answer revealed after round!
+      // =========================================================================
+      const VALID_DICTIONARY = {
+        eretz: {
+          'א': ['ארגנטינה', 'אוסטרליה', 'אוסטריה', 'איטליה', 'אירלנד', 'אנגליה', 'ארצות הברית', 'אתיופיה', 'איסלנד', 'אוקראינה', 'אלבניה', 'אסטוניה', 'אקוודור', 'אורוגוואי', 'אפגניסטן', 'אלג׳יריה', 'אוגנדה', 'אנגולה'],
+          'ב': ['ברזיל', 'בלגיה', 'בולגריה', 'בוליביה', 'בלארוס', 'בוסניה', 'בחריין', 'בנגלדש', 'בוטסואנה', 'ברבדוס', 'בליז', 'בנין'],
+          'ג': ['גרמניה', 'גאורגיה', 'גאנה', 'ג׳מייקה', 'גואטמלה', 'גבון', 'גמביה', 'גינאה', 'גיאנה'],
+          'ד': ['דנמרק', 'דרום אפריקה', 'דרום קוריאה', 'דומיניקה'],
+          'ה': ['הודו', 'הולנד', 'הונגריה', 'הונדורס', 'האיטי'],
+          'ו': ['ונצואלה', 'וייטנאם', 'ותיקן'],
+          'ז': ['זימבבואה', 'זמביה'],
+          'ח': ['חוף השנהב'],
+          'ט': ['טורקיה', 'טאיוואן', 'טנזניה', 'טוניסיה', 'טג׳יקיסטן', 'טורקמניסטן', 'טוגו', 'טונגה'],
+          'י': ['ישראל', 'יוון', 'יפן', 'ירדן'],
+          'כ': ['כווית'],
+          'ל': ['לבנון', 'לוב', 'לטביה', 'ליטא', 'לוקסמבורג', 'ליכטנשטיין', 'לאוס', 'ליבריה'],
+          'מ': ['מצרים', 'מקסיקו', 'מרוקו', 'מלטה', 'מונקו', 'מולדובה', 'מונטנגרו', 'מלזיה', 'מונגוליה', 'מיאנמר', 'מאלי', 'מדגסקר'],
+          'נ': ['נורווגיה', 'ניו זילנד', 'ניגריה', 'נפאל', 'ניקרגואה', 'נמיביה', 'ניז׳ר'],
+          'ס': ['ספרד', 'סין', 'סוריה', 'סלובקיה', 'סלובניה', 'סרביה', 'סנגל', 'סודן', 'סומליה', 'סינגפור', 'סרי לנקה'],
+          'ע': ['עיראק', 'עומאן', 'ערב הסעודית'],
+          'פ': ['צרפת', 'פורטוגל', 'פולין', 'פינלנד', 'פרו', 'פנמה', 'פרגוואי', 'פקיסטן', 'פיליפינים', 'פפואה גינאה החדשה'],
+          'צ': ['צ׳ילה', 'צ׳כיה', 'צפון קוריאה', 'צפון מקדוניה', 'צ׳אד'],
+          'ק': ['קנדה', 'קפריסין', 'קרואטיה', 'קולומביה', 'קובה', 'קניה', 'קמרון', 'קטאר', 'קזחסטן', 'קירגיזסטן', 'קמבודיה', 'קוסטה ריקה'],
+          'ר': ['רוסיה', 'רומניה', 'רואנדה'],
+          'ש': ['שוודיה', 'שווייץ'],
+          'ת': ['תאילנד', 'תימן']
+        },
+        ir: {
+          'א': ['אילת', 'אשדוד', 'אשקלון', 'אריאל', 'אופקים', 'אור יהודה', 'אור עקיבא', 'אום אל פחם', 'אתונה', 'אמסטרדם', 'אוסלו', 'אדינבורו', 'איסטנבול', 'אוטווה'],
+          'ב': ['באר שבע', 'בני ברק', 'בת ים', 'בית שמש', 'בית שאן', 'ברלין', 'בריסל', 'בודפשט', 'בוקרשט', 'בייג׳ינג', 'בנגקוק', 'ברצלונה', 'בוסטון', 'בואנוס איירס'],
+          'ג': ['גבעתיים', 'גבעת שמואל', 'גדרה', 'גן יבנה', 'ג׳נבה', 'גלאזגו'],
+          'ד': ['דימונה', 'דבלין', 'דמשק', 'דובאי', 'דלהי', 'דאלאס', 'דנבר'],
+          'ה': ['הרצליה', 'הוד השרון', 'הלסינקי', 'המבורג', 'הונג קונג', 'האג'],
+          'ו': ['ורשה', 'וינה', 'ונציה', 'וושינגטון', 'ונקובר', 'ולנסיה'],
+          'ז': ['זכרון יעקב', 'ז׳נבה', 'זאגרב', 'זלצבורג'],
+          'ח': ['חיפה', 'חולון', 'חדרה', 'חברון', 'חריש'],
+          'ט': ['טבריה', 'טירת כרמל', 'טייבה', 'טירה', 'טוקיו', 'טורונטו', 'טהראן', 'טורינו'],
+          'י': ['ירושלים', 'יבנה', 'יהוד', 'יקנעם', 'ירוחם', 'יפו'],
+          'כ': ['כפר סבא', 'כרמיאל', 'כפר יונה', 'כפר קאסם', 'קהיר'],
+          'ל': ['לוד', 'לונדון', 'ליסבון', 'לוס אנג׳לס', 'ליון', 'ליברפול', 'לאס וגאס'],
+          'מ': ['מודיעין', 'מעלה אדומים', 'מגדל העמק', 'מעלות', 'מדריד', 'מילאנו', 'מוסקבה', 'מינכן', 'מונטריאול', 'מנילה', 'מלבורן', 'מיאמי'],
+          'נ': ['נתניה', 'נהריה', 'נס ציונה', 'נצרת', 'נוף הגליל', 'נתיבות', 'נשר', 'ניו יורק', 'נאפולי'],
+          'ס': ['סכנין', 'סן פרנסיסקו', 'סידני', 'סיאול', 'סטוקהולם', 'סופיה', 'סביליה', 'סנט פטרסבורג'],
+          'ע': ['עכו', 'עפולה', 'ערד', 'עראבה', 'עמאן'],
+          'פ': ['פתח תקווה', 'פריז', 'פראג', 'פירנצה', 'פילדלפיה', 'פורטו', 'פרנקפורט'],
+          'צ': ['צפת', 'ציריך'],
+          'ק': ['קריית שמונה', 'קריית גת', 'קריית ביאליק', 'קריית מוצקין', 'קריית אתא', 'קריית ים', 'קריית אונו', 'קריית מלאכי', 'קלנסווה', 'קופנהגן', 'קייב', 'קרקוב', 'קהיר'],
+          'ר': ['ראשון לציון', 'רחובות', 'רמת גן', 'רעננה', 'רמת השרון', 'ראש העין', 'רמלה', 'רהט', 'רומא', 'ריו דה ז׳ניירו', 'רייקיאוויק', 'ריגה'],
+          'ש': ['שדרות', 'שפרעם', 'שכם', 'שיקגו', 'שנגחאי', 'שטוטגרט'],
+          'ת': ['תל אביב', 'טורונטו']
+        },
+        hai: {
+          'א': ['אריה', 'ארנב', 'ארנבת', 'אייל', 'איילה', 'אפרוח', 'אווז', 'אלפקה', 'אנפה', 'אוגר', 'איגואנה', 'אלבטרוס', 'אנטילופה', 'אורנגאוטן', 'ארמדילו'],
+          'ב': ['ברווז', 'ברבור', 'בבון', 'ביזון', 'בואש', 'ברדלס', 'בונה', 'בז', 'ברקודה'],
+          'ג': ['גמל', 'ג׳ירפה', 'גורילה', 'גירית', 'גחלילית', 'גוזל', 'גנו', 'גמל שלמה'],
+          'ד': ['דוב', 'דולפין', 'דבורה', 'דג', 'דרור', 'דורבן', 'דינוזאור', 'דוכיפת', 'דג זהב'],
+          'ה': ['היפופוטם', 'היפוגריף', 'הידרה'],
+          'ו': ['וולבי', 'ומבט'],
+          'ז': ['זברה', 'זאב', 'זיקית', 'זבוב', 'זמיר', 'זרזיר', 'זחל'],
+          'ח': ['חתול', 'חמור', 'חזיר', 'חסידה', 'חרגול', 'חפרפרת', 'חמוס', 'חיפושית', 'חלזון', 'חולדה', 'חרדון'],
+          'ט': ['טווס', 'טלה', 'טונה', 'טיגריס', 'טרנטולה', 'טפיר', 'טוקן'],
+          'י': ['יעל', 'יונה', 'ינשוף', 'יתוש', 'יען', 'יגואר', 'יחמור', 'ירבוע'],
+          'כ': ['כלב', 'כבשה', 'כבש', 'כריש', 'כחליל', 'כפן', 'כוח'],
+          'ל': ['לווייתן', 'לביאה', 'לטאה', 'למור', 'למה', 'לבנון'],
+          'מ': ['מדוזה', 'ממותה', 'מרמיטה', 'מוס', 'מגלן', 'מנטה ריי'],
+          'נ': ['נמר', 'נחש', 'נשר', 'נמלה', 'נמייה', 'נץ', 'נקר', 'נאקה'],
+          'ס': ['סוס', 'סנאי', 'סרטן', 'סלמנדרה', 'סנונית', 'סוסון ים', 'סיס', 'סלמון'],
+          'ע': ['עכבר', 'עורב', 'עז', 'עטלף', 'עקרב', 'עכביש', 'עיט', 'עגור', 'עגל', 'עפרוני'],
+          'פ': ['פיל', 'פרה', 'פר', 'פרפר', 'פינגווין', 'פנתר', 'פומה', 'פלמינגו', 'פשפש', 'פרעוש'],
+          'צ': ['צב', 'צבי', 'צבוע', 'ציפור', 'צפרדע', 'צרעה', 'צפע', 'צלופח', 'צ׳יטה', 'צ׳ינצ׳ילה'],
+          'ק': ['קוף', 'קיפוד', 'קרנף', 'קנגורו', 'קואלה', 'קרוקודיל', 'קנרית', 'קוקייה', 'קרפיון', 'קקדו'],
+          'ר': ['ראם', 'רחם', 'רמית', 'רב רגל'],
+          'ש': ['שועל', 'שפן', 'שור', 'שלדג', 'שחף', 'שבלול', 'שממית', 'שפירית', 'שימפנזה'],
+          'ת': ['תנין', 'תרנגול', 'תרנגולת', 'תוכי', 'תן', 'תמנון', 'תיש', 'תנשמת', 'תולעת']
+        },
+        tzomeah: {
+          'א': ['אבטיח', 'אגס', 'אפרסק', 'אננס', 'אבוקדו', 'אגוז', 'אורן', 'אלון', 'אקליפטוס', 'אספרגוס', 'אוכמנייה', 'אפרסמון', 'אלוורה', 'ארז', 'אפונה'],
+          'ב': ['בננה', 'בצל', 'ברוקולי', 'במיה', 'בטטה', 'ברוש', 'בוטן', 'בזיליקום', 'ברגמוט'],
+          'ג': ['גזר', 'גפן', 'גויאבה', 'גרניום', 'גרגר נחלים', 'ג׳ינג׳ר'],
+          'ד': ['דובדבן', 'דקל', 'דלעת', 'דלורית', 'דרדר', 'דפנה'],
+          'ה': ['הדס', 'היביסקוס', 'הל'],
+          'ו': ['ורד', 'וושינגטוניה', 'וניל'],
+          'ז': ['זית', 'זעתר', 'זנגביל', 'זוקיני'],
+          'ח': ['חמנייה', 'חסה', 'חציל', 'חיטה', 'חרוב', 'חומוס', 'חמציץ', 'חרצית', 'חבצלת', 'חלמית'],
+          'ט': ['טרגון', 'טבק', 'טופח'],
+          'י': ['יסמין', 'יקינתון', 'יבלית'],
+          'כ': ['כרוב', 'כרובית', 'כלנית', 'כוסברה', 'כורכום', 'כמון', 'כרפס', 'כותנה', 'כרישה'],
+          'ל': ['לימון', 'לפת', 'לוונדר', 'ליצ׳י', 'לואיזה', 'לוטוס', 'לילך'],
+          'מ': ['מלפפון', 'מלון', 'מנגו', 'מנדרינה', 'משמש', 'מרווה', 'מנגולד', 'מנטה'],
+          'נ': ['נענע', 'נרקיס', 'נורית', 'נבט', 'נקטרינה'],
+          'ס': ['סלק', 'סלרי', 'סחלב', 'סברס', 'סויה', 'סמבוק', 'סיגל', 'סיגלית'],
+          'ע': ['עגבנייה', 'ענבים', 'עירית', 'ערבה', 'ערמון', 'עץ זית', 'עשב לימון'],
+          'פ': ['פלפל', 'פטרוזיליה', 'פטל', 'פפאיה', 'פסיפלורה', 'פרג', 'פקאן', 'פיסטוק', 'פול', 'פטרייה'],
+          'צ': ['צנון', 'צנונית', 'צבר', 'צפצפה', 'ציפורן', 'צבעוני', 'צלף'],
+          'ק': ['קישוא', 'קיווי', 'קלמנטינה', 'קקטוס', 'קנה סוכר', 'קינמון', 'קפה', 'קקאו', 'קמומיל', 'קוקוס', 'קולרבי'],
+          'ר': ['רימון', 'רקפת', 'רוזמרין', 'ריחן', 'רותם'],
+          'ש': ['שקד', 'שזיף', 'שום', 'שמיר', 'שעועית', 'שושנה', 'שיבולת שועל', 'שעורה', 'שרך'],
+          'ת': ['תפוח', 'תפוז', 'תות', 'תמר', 'תאנה', 'תירס', 'תפוח אדמה', 'תרד', 'תימין']
+        },
+        domem: {
+          'א': ['ארון', 'אבן', 'אגרטל', 'אופניים', 'אונייה', 'אוטובוס', 'אמבטיה', 'ארנק', 'אוזניות', 'אקורדיון', 'ארגז', 'אסלה'],
+          'ב': ['בקבוק', 'בית', 'בגד', 'בלון', 'ברז', 'בורג', 'בובה', 'בריכה', 'במה'],
+          'ג': ['גרב', 'גדר', 'גשר', 'גיטרה', 'גלגל', 'גביע', 'גג', 'גיר', 'גפרור'],
+          'ד': ['דלת', 'דגל', 'דלי', 'דף', 'דבק', 'דיסק'],
+          'ה': ['הגה', 'הר', 'הליקופטר', 'הדום'],
+          'ו': ['וילון', 'וזה', 'וו', 'וספה'],
+          'ז': ['זכוכית', 'זיקוק', 'זרקור', 'ז׳קט'],
+          'ח': ['חלון', 'חבל', 'חולצה', 'חרב', 'חצוצרה', 'חבית', 'חוט', 'חליל', 'חותמת'],
+          'ט': ['טלפון', 'טלוויזיה', 'טבעת', 'טנק', 'טרקטור', 'טוסטר', 'טאבלט', 'טיל'],
+          'י': ['יומן', 'יהלום', 'ידית', 'יריעה'],
+          'כ': ['כיסא', 'כדור', 'כוס', 'כפית', 'כרית', 'כובע', 'כביש', 'כינור', 'כפפה', 'כסף', 'כפתור'],
+          'ל': ['לוח', 'לפיד', 'לבנה', 'לגו'],
+          'מ': ['מחשב', 'מראה', 'מפתח', 'מנורה', 'מזלג', 'מכונית', 'מטוס', 'מיטה', 'מגבת', 'מחברת', 'מספריים', 'מטרייה', 'מקרר', 'מעיל', 'מזוודה'],
+          'נ': ['נר', 'נעל', 'נדנדה', 'נבל', 'נורה', 'נייר'],
+          'ס': ['ספר', 'ספה', 'סיר', 'סכין', 'סולם', 'סירה', 'סרגל', 'סבון', 'סל', 'ספסל'],
+          'ע': ['עיפרון', 'עט', 'עציץ', 'עגלה', 'עוגן', 'עיתון', 'עמוד'],
+          'פ': ['פטיש', 'פסנתר', 'פנס', 'פח', 'פסל', 'פעמון', 'פלאפון', 'פאזל'],
+          'צ': ['צלחת', 'צעיף', 'צמיד', 'צינור', 'ציור', 'צנצנת'],
+          'ק': ['קומקום', 'קערה', 'קופסה', 'קיר', 'קלמר', 'קסדה', 'קשת'],
+          'ר': ['רדיו', 'רכבת', 'רמזור', 'רצפה', 'רובה', 'רמקול'],
+          'ש': ['שולחן', 'שעון', 'שמיכה', 'שטיח', 'שקית', 'שלט', 'שער', 'שמלה'],
+          'ת': ['תיק', 'תמונה', 'תנור', 'תוף', 'תכשיט', 'תמרור', 'תקרה']
+        },
+        yeled: {
+          'א': ['איתי', 'אורי', 'אריאל', 'אלון', 'אורן', 'אדם', 'אביב', 'איתמר', 'אופיר', 'אליאב', 'אייל', 'אמיר', 'אסף', 'אבי', 'אהרון', 'אביתר', 'אלעד'],
+          'ב': ['בן', 'ברק', 'בועז', 'בנימין', 'בר', 'בני', 'בארי'],
+          'ג': ['גיא', 'גל', 'גלעד', 'גיל', 'גדי', 'גור', 'גבריאל', 'גולן'],
+          'ד': ['דניאל', 'דוד', 'דור', 'דורון', 'דן', 'דקל', 'דביר', 'דין'],
+          'ה': ['הראל', 'הדר', 'הלל', 'הוד'],
+          'ו': ['ויקטור', 'ולדימיר'],
+          'ז': ['זיו', 'זוהר', 'זאב'],
+          'ח': ['חיים', 'חן', 'חגי', 'חנן'],
+          'ט': ['טל', 'טום'],
+          'י': ['יונתן', 'יובל', 'יהונתן', 'יוסף', 'יאיר', 'יואב', 'יניב', 'ירון', 'יגאל', 'יהודה', 'יפתח', 'ירדן', 'ירין'],
+          'כ': ['כפיר', 'כרמל'],
+          'ל': ['ליאור', 'ליאם', 'לוטן', 'לביא', 'לירון', 'ליעד'],
+          'מ': ['מתן', 'מאור', 'מיכאל', 'משה', 'מור', 'מעיין', 'מנחם'],
+          'נ': ['נועם', 'נדב', 'ניר', 'נתנאל', 'נבו', 'נהוראי', 'ניצן'],
+          'ס': ['סהר', 'סער', 'סתיו', 'סימון'],
+          'ע': ['עומר', 'עידו', 'עמית', 'עדי', 'עומרי', 'עוז', 'ערן', 'עופר', 'עקיבא', 'עמיחי'],
+          'פ': ['פלג', 'פז'],
+          'צ': ['צור', 'צחי', 'ציון'],
+          'ק': ['קובי', 'קורן'],
+          'ר': ['רועי', 'רון', 'רז', 'רן', 'רותם', 'רפאל', 'רונן', 'רמי', 'רביד'],
+          'ש': ['שי', 'שחר', 'שלומי', 'שגיא', 'שמעון', 'שון', 'שלום', 'שקד'],
+          'ת': ['תומר', 'תמיר', 'תם']
+        },
+        yalda: {
+          'א': ['אלה', 'אור', 'אורי', 'אריאל', 'איילת', 'אביגיל', 'אביב', 'אופיר', 'אסתר', 'אלינור', 'אורלי', 'אילנה', 'אפרת', 'אגם', 'אדל', 'אמילי', 'אלמה'],
+          'ב': ['בר', 'בת אל', 'בתיה', 'בלהה'],
+          'ג': ['גלי', 'גל', 'גאיה', 'גיל', 'גילי', 'גפן'],
+          'ד': ['דנה', 'דניאל', 'דניאלה', 'דורין', 'דפנה', 'דקלה', 'דורית'],
+          'ה': ['הילה', 'הדר', 'הדס', 'הגר', 'הודיה'],
+          'ו': ['ורד', 'ויקטוריה'],
+          'ז': ['זהר', 'זוהר', 'זיו'],
+          'ח': ['חן', 'חנה', 'חגית', 'חוה'],
+          'ט': ['טליה', 'טל', 'טובה'],
+          'י': ['יעל', 'יובל', 'ירדן', 'יסמין', 'יהלי', 'יפעת', 'יפה', 'ימית'],
+          'כ': ['כרמל', 'כנרת'],
+          'ל': ['ליאור', 'לירון', 'ליאת', 'לילך', 'ליה', 'ליהי', 'ליבי', 'לינוי', 'לידור', 'לנה'],
+          'מ': ['מאיה', 'מיכל', 'מור', 'מורן', 'מעיין', 'מרים', 'מירב', 'מיטל', 'מלי'],
+          'נ': ['נועה', 'נטע', 'נעמה', 'ניצן', 'נוי', 'נופר', 'נורית', 'נטלי'],
+          'ס': ['סתיו', 'סהר', 'ספיר', 'סיגל', 'סיון', 'סיוון'],
+          'ע': ['עדי', 'עמית', 'ענבל', 'ענבר', 'ענת', 'עדן', 'עופרה'],
+          'פ': ['פז', 'פנינה'],
+          'צ': ['צליל', 'ציפי', 'צופית'],
+          'ק': ['קרן', 'קורל'],
+          'ר': ['רוני', 'רותם', 'רינת', 'רוית', 'רבקה', 'רחל', 'רעות', 'רז'],
+          'ש': ['שירה', 'שיר', 'שחר', 'שני', 'שרון', 'שירן', 'שקד', 'שלומית', 'שושנה'],
+          'ת': ['תמר', 'תהילה', 'תאיר', 'תקווה']
+        },
+        miktzoa: {
+          'א': ['אדריכל', 'אדריכלית', 'אופה', 'אחות', 'אח', 'אסטרונאוט', 'ארכיאולוג', 'איש מכירות', 'אורתופד', 'אלרגולוג', 'אופטיקאי'],
+          'ב': ['בנאי', 'במאי', 'במאית', 'בנקאי', 'ברמן', 'בלש', 'ביולוג', 'בורסקאי'],
+          'ג': ['גנן', 'גננת', 'גרפיקאי', 'גיאולוג', 'גזבר', 'גניקולוג'],
+          'ד': ['דוור', 'דוגמן', 'דוגמנית', 'דייל', 'דיילת', 'דייג', 'דוקטור'],
+          'ה': ['היסטוריון', 'הנדסאי', 'הומאופת'],
+          'ו': ['וטרינר', 'וטרינרית'],
+          'ז': ['זמר', 'זמרת', 'זגג', 'זואולוג'],
+          'ח': ['חקלאי', 'חשמלאי', 'חוקר', 'חייט', 'חובש', 'חייל', 'חלילן'],
+          'ט': ['טייס', 'טייסת', 'טבח', 'טבחית', 'טכנאי', 'טייח'],
+          'י': ['יועץ', 'יזם', 'ימאי', 'יצרן', 'ירקן'],
+          'כ': ['כבאי', 'כוריאוגרף', 'כלכלן', 'כנר', 'כורה', 'כתב', 'כתבת'],
+          'ל': ['ליצן', 'לוליין', 'לבלר'],
+          'מ': ['מורה', 'מהנדס', 'מהנדסת', 'מנהל', 'מנהלת', 'מוכר', 'מכונאי', 'מלצר', 'מלצרית', 'מדען', 'מתכנת', 'מתכנתת', 'מנתח', 'מיילדת', 'מעצב', 'מעצבת', 'מוזיקאי', 'מציל'],
+          'נ': ['נגר', 'נהג', 'נהגת', 'נוטריון', 'נוירולוג', 'נפח'],
+          'ס': ['ספר', 'ספרית', 'סופר', 'סופרת', 'סנדלר', 'ספורטאי', 'סוכן', 'סבל', 'סדרן', 'סטטיסטיקאי'],
+          'ע': ['עורך דין', 'עורכת דין', 'עיתונאי', 'עיתונאית', 'עובד סוציאלי', 'עוזר בית'],
+          'פ': ['פסל', 'פסנתרן', 'פסיכולוג', 'פסיכולוגית', 'פחח', 'פקיד', 'פקידה', 'פרמדיק', 'פיזיקאי', 'פיזיותרפיסט', 'פרופסור'],
+          'צ': ['צלם', 'צלמת', 'צייר', 'ציירת', 'צורף', 'צוללן', 'צבע'],
+          'ק': ['קוסם', 'קצב', 'קברניט', 'קבלן', 'קופאי', 'קופאית', 'קריין', 'קריינית', 'קרדיולוג', 'קונדיטור'],
+          'ר': ['רופא', 'רופאה', 'רוקח', 'רוקחת', 'רואה חשבון', 'רקדן', 'רקדנית', 'רפתן', 'רצף'],
+          'ש': ['שוטר', 'שוטרת', 'שחקן', 'שחקנית', 'שף', 'שופט', 'שופטת', 'שליח', 'שומר', 'שרברב', 'שען'],
+          'ת': ['תופר', 'תופרת', 'תסריטאי', 'תזונאי', 'תזונאית', 'מתורגמן']
+        },
+        bonus: {
+          'א': ['אלאדין', 'אווטאר', 'איירון מן', 'אריק איינשטיין', 'אייל גולן', 'אליעזר בן יהודה', 'אלברט איינשטיין', 'אופרה וינפרי', 'אבי נשר'],
+          'ב': ['באטמן', 'בובספוג', 'ברבי', 'ביטלס', 'בנימין נתניהו', 'ברק אובמה', 'ביונסה', 'בריטני ספירס'],
+          'ג': ['גולדה מאיר', 'ג׳יימס בונד', 'גל גדות', 'גידי גוב', 'ג׳ון לנון', 'ג׳סטין ביבר'],
+          'ד': ['דוד בן גוריון', 'דמבו', 'דרדסים', 'דורה', 'דונלד טראמפ', 'דיוויד בואי'],
+          'ה': ['הארי פוטר', 'היפה והחיה', 'הנסיך הקטן', 'הישרדות', 'הכוכב הבא', 'הרצל'],
+          'ו': ['וונדר וומן', 'וולט דיסני', 'וודי אלן'],
+          'ז': ['זורו', 'זהו זה', 'זוהר ארגוב'],
+          'ח': ['חברים', 'חיים נחמן ביאליק', 'חנן בן ארי', 'חוה אלברשטיין'],
+          'ט': ['טיטאניק', 'טום וג׳רי', 'טיילור סוויפט'],
+          'י': ['יהורם גאון', 'יצחק רבין', 'יהודה לוי', 'יעל בר זוהר', 'יובל המבולבל'],
+          'כ': ['כוכב נולד', 'כיפה אדומה', 'כמעט מלאכים'],
+          'ל': ['לשבור את הקרח', 'ליאונרדו דיקפריו', 'ליאונל מסי', 'לאה גולדברג'],
+          'מ': ['מלך האריות', 'מדגסקר', 'מרי פופינס', 'מאסטר שף', 'מייקל ג׳קסון', 'מדונה', 'מנחם בגין'],
+          'נ': ['נסיך מצרים', 'נמו', 'נארניה', 'נועה קירל', 'נעמי שמר'],
+          'ס': ['ספיידרמן', 'סופרמן', 'סינדרלה', 'סיינפלד', 'סטיבן שפילברג', 'סטטיק ובן אל'],
+          'ע': ['עידן רייכל', 'עומר אדם', 'עפרה חזה', 'עליסה בארץ הפלאות'],
+          'פ': ['פורסט גאמפ', 'פינוקיו', 'פיטר פן', 'פוקימון', 'פאודה', 'פבלו פיקאסו'],
+          'צ': ['צ׳ארלי צ׳פלין', 'צעצוע של סיפור', 'צביקה פיק'],
+          'ק': ['קזבלן', 'קופה ראשית', 'קונג פו פנדה', 'קליאופטרה', 'קווין'],
+          'ר': ['רמבו', 'רוקי', 'רטטוי', 'רמי קלינשטיין', 'ריטה', 'רונאלדו'],
+          'ש': ['שרק', 'שלגיה', 'שר הטבעות', 'שלמה ארצי', 'שלום חנוך', 'שמעון פרס'],
+          'ת': ['תיאודור הרצל', 'תום סוייר']
+        }
+      };
+
+      // =========================================================================
+      // 2. GENTLE WEB AUDIO SOUND EFFECTS
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.enabled = true;
+          this.ctx = null;
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playTick(freq = 520) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            gain.gain.setValueAtTime(0.05, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.055);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.06);
+          } catch (_) {}
+        }
+
+        playChime() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+            notes.forEach((n, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              const start = ctx.currentTime + idx * 0.08;
+              osc.frequency.setValueAtTime(n, start);
+              gain.gain.setValueAtTime(0.08, start);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + 0.26);
+            });
+          } catch (_) {}
+        }
+
+        playRoundComplete() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const notes = [587.33, 739.99, 880, 1174.66]; // D major celebratory arpeggio
+            notes.forEach((n, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              const start = ctx.currentTime + idx * 0.09;
+              osc.frequency.setValueAtTime(n, start);
+              gain.gain.setValueAtTime(0.09, start);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + 0.34);
+            });
+          } catch (_) {}
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        roundNumber: 1,
+        currentLetter: 'א',
+        usedLetters: new Set(),
+        isSpinning: false,
+        includeBonus: false,
+        roundFinished: false,
+        totalScore: 0,
+        history: [],
+
+        // Timer state
+        timerDuration: 60,
+        timeRemaining: 60,
+        timerRunning: false,
+        noTimer: false,
+        timerInterval: null,
+
+        // Per-category entries: { [catId]: { word: string, points: number } }
+        entries: {},
+      };
+
+      function getActiveCategories() {
+        return state.includeBonus ? [...BASE_CATEGORIES, BONUS_CATEGORY] : [...BASE_CATEGORIES];
+      }
+
+      function initEntriesForRound() {
+        state.entries = {};
+        getActiveCategories().forEach(cat => {
+          state.entries[cat.id] = {
+            word: '',
+            points: 0,
+          };
+        });
+      }
+
+      // =========================================================================
+      // 4. WORD EVALUATION & SCORING LOGIC (STRICTLY AUTOMATIC BY RULES)
+      // =========================================================================
+      function normalizeHebrewWord(str) {
+        return (str || '')
+          .replace(/[\u0591-\u05C7]/g, '') // strip niqqud if typed
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      // Map final letters to standard letters for checking initial letter match
+      function mapFinalToBaseLetter(ch) {
+        const map = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+        return map[ch] || ch;
+      }
+
+      function startsWithActiveLetter(word, letter) {
+        const clean = normalizeHebrewWord(word);
+        if (!clean) return false;
+        const firstChar = mapFinalToBaseLetter(clean[0]);
+        return firstChar === letter;
+      }
+
+      // Split user entry into distinct answers separated by comma, slash, semicolon, or '+'
+      function parseAnswerTokens(rawInput) {
+        if (!rawInput) return [];
+        const parts = rawInput
+          .split(/[,;/+|]+/)
+          .map(p => normalizeHebrewWord(p))
+          .filter(Boolean);
+
+        // Deduplicate identical normalized answers
+        const seen = new Set();
+        const unique = [];
+        parts.forEach(p => {
+          if (!seen.has(p)) {
+            seen.add(p);
+            unique.push(p);
+          }
+        });
+        return unique;
+      }
+
+      function evaluateCategory(catId) {
+        const entry = state.entries[catId];
+        const validList = (VALID_DICTIONARY[catId] && VALID_DICTIONARY[catId][state.currentLetter]) || [];
+        const normalizedValidList = validList.map(w => normalizeHebrewWord(w));
+        const reservedWord = validList[0] || '';
+        const normalizedReserved = normalizeHebrewWord(reservedWord);
+
+        if (!entry) {
+          return {
+            points: 0,
+            statusType: 'empty',
+            statusText: 'ריק (0 נק׳)',
+            reservedWord
+          };
+        }
+
+        const tokens = parseAnswerTokens(entry.word);
+
+        if (tokens.length === 0) {
+          entry.points = 0;
+          return {
+            points: 0,
+            statusType: 'empty',
+            statusText: 'ריק — 0 נק׳',
+            reservedWord
+          };
+        }
+
+        const wrongLetterTokens = tokens.filter(t => !startsWithActiveLetter(t, state.currentLetter));
+        const letterMatchedTokens = tokens.filter(t => startsWithActiveLetter(t, state.currentLetter));
+
+        if (letterMatchedTokens.length === 0) {
+          entry.points = 0;
+          return {
+            points: 0,
+            statusType: 'invalid',
+            statusText: `לא מתחיל ב"${state.currentLetter}" — 0 נק׳`,
+            reservedWord
+          };
+        }
+
+        // Only accept real, verified words that exist in the category's valid dictionary
+        const verifiedTokens = letterMatchedTokens.filter(t => normalizedValidList.includes(t));
+        const unverifiedTokens = letterMatchedTokens.filter(t => !normalizedValidList.includes(t));
+
+        if (verifiedTokens.length === 0) {
+          entry.points = 0;
+          return {
+            points: 0,
+            statusType: 'invalid',
+            statusText: `לא קיים במילון הקטגוריה ("${unverifiedTokens[0]}") — 0 נק׳`,
+            reservedWord
+          };
+        }
+
+        // Check whether the primary reserved dictionary word for this category+letter is present
+        const hasReserved = normalizedReserved && verifiedTokens.includes(normalizedReserved);
+        const nonReservedCount = verifiedTokens.filter(t => t !== normalizedReserved).length;
+
+        let autoPoints = 0;
+        let autoStatusType = 'valid';
+        let autoStatusText = '';
+
+        if (hasReserved && nonReservedCount === 0) {
+          // Only the primary reserved dictionary answer was written -> 5 points
+          autoPoints = 5;
+          autoStatusType = 'dict';
+          autoStatusText = 'תשובת המילון הראשית בלבד • 5 נק׳';
+        } else if (hasReserved && nonReservedCount >= 1) {
+          // Reserved dictionary answer + at least one extra real answer -> 10 points
+          autoPoints = 10;
+          autoStatusType = 'valid';
+          autoStatusText = 'תשובה ראשית + תשובה אמיתית נוספת • 10 נק׳';
+        } else if (!hasReserved && nonReservedCount >= 2) {
+          // Two (or more) real answers that are not the primary reserved answer -> 15 points
+          autoPoints = 15;
+          autoStatusType = 'bonus15';
+          autoStatusText = '2+ תשובות אמיתיות מחוץ לתשובה הראשית! • 15 נק׳';
+        } else {
+          // Single real answer that is not the primary reserved answer -> 10 points
+          autoPoints = 10;
+          autoStatusType = 'valid';
+          autoStatusText = 'תשובה אמיתית מחוץ לתשובה הראשית • 10 נק׳';
+        }
+
+        if (unverifiedTokens.length > 0 || wrongLetterTokens.length > 0) {
+          const rejectedSample = unverifiedTokens[0] || wrongLetterTokens[0];
+          autoStatusText += ` (נדחה: "${rejectedSample}")`;
+        }
+
+        entry.points = autoPoints;
+
+        return {
+          points: autoPoints,
+          statusType: autoStatusType,
+          statusText: autoStatusText,
+          reservedWord
+        };
+      }
+
+      function getCurrentRoundPoints() {
+        return getActiveCategories().reduce((sum, cat) => {
+          const res = evaluateCategory(cat.id);
+          return sum + (Number(res.points) || 0);
+        }, 0);
+      }
+
+      // =========================================================================
+      // 5. UI HELPERS & BANNER
+      // =========================================================================
+      let bannerTimeout = null;
+      function showBanner(message, tone = 'info') {
+        const banner = document.getElementById('status-banner');
+        const textEl = document.getElementById('status-banner-text');
+        if (!banner || !textEl) return;
+
+        banner.className = 'mb-4 px-4 py-3 rounded-2xl text-sm font-semibold border transition-all flex items-center justify-between gap-3';
+        if (tone === 'success') {
+          banner.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-200');
+        } else if (tone === 'warn') {
+          banner.classList.add('bg-amber-50', 'text-amber-900', 'border-amber-200');
+        } else if (tone === 'danger') {
+          banner.classList.add('bg-rose-50', 'text-rose-900', 'border-rose-200');
+        } else {
+          banner.classList.add('bg-indigo-50', 'text-indigo-900', 'border-indigo-200');
+        }
+
+        textEl.textContent = message;
+        banner.classList.remove('hidden');
+
+        if (bannerTimeout) clearTimeout(bannerTimeout);
+        bannerTimeout = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 4200);
+      }
+
+      // =========================================================================
+      // 6. RENDERING FUNCTIONS
+      // =========================================================================
+      function renderHeader() {
+        document.getElementById('round-badge').textContent = `סיבוב ${state.roundNumber}`;
+        document.getElementById('total-score-display').textContent = state.totalScore;
+
+        const bonusBtn = document.getElementById('bonus-toggle-btn');
+        const bonusLabel = document.getElementById('bonus-label');
+        if (state.includeBonus) {
+          bonusBtn.className = 'px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border transition-all cursor-pointer flex items-center gap-1.5 bg-amber-500 text-white border-amber-600 shadow-sm';
+          bonusLabel.textContent = 'בונוס פעיל ✓';
+        } else {
+          bonusBtn.className = 'px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border transition-all cursor-pointer flex items-center gap-1.5 bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
+          bonusLabel.textContent = 'הוסף קטגוריית בונוס';
+        }
+
+        const soundIcon = document.getElementById('sound-icon');
+        const soundLabel = document.getElementById('sound-label');
+        soundIcon.textContent = sound.enabled ? '🔊' : '🔇';
+        soundLabel.textContent = sound.enabled ? 'צלילים פעילים' : 'מושבת';
+      }
+
+      function renderLetterSpinnerAndGrid() {
+        const displayEl = document.getElementById('current-letter-display');
+        const activeHeadingEl = document.getElementById('active-letter-heading');
+        const pillEl = document.getElementById('letter-status-pill');
+        const usedCountEl = document.getElementById('used-letters-count');
+
+        displayEl.textContent = state.currentLetter;
+        activeHeadingEl.textContent = state.currentLetter;
+        usedCountEl.textContent = `${state.usedLetters.size} / ${HEBREW_LETTERS.length} אותיות שוחקו`;
+
+        if (state.isSpinning) {
+          pillEl.textContent = 'מגריל אות...';
+          pillEl.className = 'mt-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+        } else if (state.roundFinished) {
+          pillEl.textContent = 'סיבוב נשמר';
+          pillEl.className = 'mt-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200';
+        } else {
+          pillEl.textContent = 'אות פעילה';
+          pillEl.className = 'mt-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        }
+
+        // Render letter selector chips
+        const grid = document.getElementById('letter-chips-grid');
+        grid.innerHTML = '';
+        HEBREW_LETTERS.forEach(letter => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = letter;
+          const isCurrent = letter === state.currentLetter;
+          const isUsed = state.usedLetters.has(letter);
+
+          let cls = 'w-8 h-8 rounded-xl text-sm font-extrabold transition cursor-pointer border ';
+          if (isCurrent) {
+            cls += 'bg-indigo-600 text-white border-indigo-700 shadow-sm scale-105';
+          } else if (isUsed) {
+            cls += 'bg-slate-100 text-slate-400 border-slate-200 line-through';
+          } else {
+            cls += 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50';
+          }
+
+          btn.className = cls;
+          btn.title = isUsed ? `האות ${letter} כבר שוחקה — לחצו לבחירה` : `בחר באות ${letter}`;
+          btn.addEventListener('click', () => {
+            if (state.isSpinning) return;
+            selectLetter(letter, false);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function triggerLetterPopAnimation() {
+        const displayEl = document.getElementById('current-letter-display');
+        displayEl.classList.remove('animate-letter-pop');
+        void displayEl.offsetWidth; // trigger reflow
+        displayEl.classList.add('animate-letter-pop');
+      }
+
+      function renderCategories() {
+        const container = document.getElementById('categories-list');
+        const categories = getActiveCategories();
+        container.innerHTML = '';
+
+        categories.forEach(cat => {
+          if (!state.entries[cat.id]) {
+            state.entries[cat.id] = { word: '', points: 0 };
+          }
+          const entry = state.entries[cat.id];
+          const evalResult = evaluateCategory(cat.id);
+
+          const row = document.createElement('div');
+          row.className = `rounded-2xl border p-3.5 sm:p-4 transition-all ${
+            cat.isBonus
+              ? 'bg-amber-50/50 border-amber-200'
+              : 'bg-slate-50/70 hover:bg-white border-slate-200/80 hover:border-indigo-200'
+          }`;
+
+          let badgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
+          if (evalResult.statusType === 'valid') badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          else if (evalResult.statusType === 'dict') badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+          else if (evalResult.statusType === 'bonus15') badgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+          else if (evalResult.statusType === 'invalid') badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+
+          let pointsPillClass = 'bg-white text-slate-500 border-slate-200';
+          if (evalResult.points === 5) pointsPillClass = 'bg-amber-50 text-amber-800 border-amber-200';
+          else if (evalResult.points === 10) pointsPillClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          else if (evalResult.points === 15) pointsPillClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+
+          // Reveal the single reserved dictionary answer only AFTER the round finishes
+          const revealBadge = (state.roundFinished && evalResult.reservedWord)
+            ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">תשובת המילון: <strong>${escapeHtml(evalResult.reservedWord)}</strong></span>`
+            : '';
+
+          row.innerHTML = `
+            <div class="flex flex-col md:flex-row md:items-center gap-3">
+              <!-- Category Name + Emoji -->
+              <div class="md:w-44 shrink-0 flex items-center justify-between md:justify-start gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xl" aria-hidden="true">${cat.emoji}</span>
+                  <span class="font-extrabold text-slate-800 text-sm sm:text-base">${cat.name}</span>
+                </div>
+                <span class="md:hidden text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
+                  ${evalResult.statusText}
+                </span>
+              </div>
+
+              <!-- Input Field (supports comma-separated answers; no hints shown) -->
+              <div class="flex-1">
+                <input
+                  type="text"
+                  autocomplete="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  data-cat-id="${cat.id}"
+                  value="${escapeHtml(entry.word)}"
+                  ${state.roundFinished ? 'disabled' : ''}
+                  placeholder="מילה או שתיים מופרדות בפסיק באות ״${state.currentLetter}״..."
+                  class="category-input w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm sm:text-base font-medium text-slate-800 disabled:bg-slate-100 disabled:text-slate-500 transition"
+                />
+              </div>
+
+              <!-- Automatic Points Badge (Read-only) -->
+              <div class="flex items-center justify-end shrink-0">
+                <div class="px-3.5 py-2 rounded-xl border font-black text-base sm:text-lg tabular-nums min-w-[5.25rem] text-center ${pointsPillClass}">
+                  ${evalResult.points} <span class="text-xs font-bold opacity-75">נק׳</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Status Badge (and post-round dictionary answer reveal) -->
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="hidden md:inline-block font-bold px-2.5 py-0.5 rounded-full border ${badgeClass}">
+                ${evalResult.statusText}
+              </span>
+              ${revealBadge}
+            </div>
+          `;
+
+          container.appendChild(row);
+        });
+
+        // Update current round points total
+        document.getElementById('current-round-score').textContent = getCurrentRoundPoints();
+
+        // Bind input events
+        container.querySelectorAll('.category-input').forEach(input => {
+          input.addEventListener('input', (e) => {
+            const catId = e.target.getAttribute('data-cat-id');
+            if (!state.entries[catId]) return;
+            state.entries[catId].word = e.target.value;
+            renderCategories();
+            // Restore focus & caret to the edited input
+            const nextInput = container.querySelector(`.category-input[data-cat-id="${catId}"]`);
+            if (nextInput) {
+              nextInput.focus();
+              const len = nextInput.value.length;
+              nextInput.setSelectionRange(len, len);
+            }
+          });
+        });
+
+        // Toggle round action buttons visibility
+        const finishBtn = document.getElementById('finish-round-btn');
+        const nextBtn = document.getElementById('next-round-btn');
+        if (state.roundFinished) {
+          finishBtn.classList.add('hidden');
+          nextBtn.classList.remove('hidden');
+        } else {
+          finishBtn.classList.remove('hidden');
+          nextBtn.classList.add('hidden');
+        }
+      }
+
+      function renderHistory() {
+        const container = document.getElementById('history-container');
+        const roundsBadge = document.getElementById('rounds-played-badge');
+        roundsBadge.textContent = `${state.history.length} סיבובים הושלמו`;
+
+        if (state.history.length === 0) {
+          container.innerHTML = `
+            <div id="empty-history-msg" class="text-center py-6 px-3 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-slate-400 text-sm">
+              עדיין אין סיבובים שהסתיימו. מלאו מילים ולחצו על "סיום סיבוב"!
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = state.history
+          .slice()
+          .reverse()
+          .map(item => `
+            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-800 font-black text-lg flex items-center justify-center shrink-0">
+                  ${escapeHtml(item.letter)}
+                </div>
+                <div>
+                  <div class="text-xs font-extrabold text-slate-800">סיבוב ${item.roundNumber}</div>
+                  <div class="text-[11px] text-slate-500">${item.filledCount} קטגוריות מלאות</div>
+                </div>
+              </div>
+              <div class="text-base font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl tabular-nums">
+                +${item.points} נק׳
+              </div>
+            </div>
+          `)
+          .join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================================
+      // 7. LETTER SELECTION & SPIN WHEEL ANIMATION
+      // =========================================================================
+      function selectLetter(letter, markAsUsed = true) {
+        state.currentLetter = letter;
+        if (markAsUsed) {
+          state.usedLetters.add(letter);
+        }
+        triggerLetterPopAnimation();
+        renderLetterSpinnerAndGrid();
+        renderCategories();
+      }
+
+      function spinLetterWheel() {
+        if (state.isSpinning) return;
+        state.isSpinning = true;
+        renderLetterSpinnerAndGrid();
+
+        const ring = document.getElementById('wheel-ring');
+        const spinBtn = document.getElementById('spin-letter-btn');
+        spinBtn.disabled = true;
+
+        // Prefer unused letters when possible
+        const unused = HEBREW_LETTERS.filter(l => !state.usedLetters.has(l));
+        const pool = unused.length > 0 ? unused : HEBREW_LETTERS;
+        const targetLetter = pool[Math.floor(Math.random() * pool.length)];
+
+        let steps = 0;
+        const totalSteps = 18;
+        let angle = 0;
+
+        const spinStep = () => {
+          steps++;
+          angle += 45;
+          ring.style.transform = `rotate(${angle}deg)`;
+          const previewLetter = steps === totalSteps
+            ? targetLetter
+            : HEBREW_LETTERS[Math.floor(Math.random() * HEBREW_LETTERS.length)];
+
+          document.getElementById('current-letter-display').textContent = previewLetter;
+          sound.playTick(440 + steps * 22);
+
+          if (steps < totalSteps) {
+            const delay = 55 + steps * 12;
+            setTimeout(spinStep, delay);
+          } else {
+            ring.style.transform = 'rotate(0deg)';
+            state.isSpinning = false;
+            spinBtn.disabled = false;
+            selectLetter(targetLetter, true);
+            sound.playChime();
+            showBanner(`נבחרה האות "${targetLetter}"! בהצלחה בסיבוב!`, 'info');
+          }
+        };
+
+        spinStep();
+      }
+
+      // =========================================================================
+      // 8. TIMER CONTROLS
+      // =========================================================================
+      function formatSeconds(sec) {
+        const safe = Math.max(0, Number(sec) || 0);
+        const m = String(Math.floor(safe / 60)).padStart(2, '0');
+        const s = String(safe % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function renderTimer() {
+        const display = document.getElementById('timer-display');
+        const subtext = document.getElementById('timer-subtext');
+        const box = document.getElementById('timer-box');
+        const startBtn = document.getElementById('timer-start-pause-btn');
+        const presets = document.getElementById('timer-presets');
+        const noTimerCb = document.getElementById('no-timer-checkbox');
+
+        noTimerCb.checked = state.noTimer;
+
+        if (state.noTimer) {
+          display.textContent = '∞';
+          subtext.textContent = 'מצב משחק חופשי ללא הגבלת זמן';
+          box.className = 'rounded-2xl bg-indigo-50/70 border border-indigo-200/80 p-4 text-center transition-colors';
+          startBtn.disabled = true;
+          startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          presets.classList.add('opacity-50', 'pointer-events-none');
+          return;
+        }
+
+        startBtn.disabled = false;
+        startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        presets.classList.remove('opacity-50', 'pointer-events-none');
+
+        display.textContent = formatSeconds(state.timeRemaining);
+        startBtn.textContent = state.timerRunning ? '⏸ השהה טיימר' : '▶ התחל טיימר';
+
+        if (state.timeRemaining <= 10 && state.timeRemaining > 0) {
+          box.className = 'rounded-2xl bg-rose-50 border border-rose-300 p-4 text-center transition-colors animate-urgent';
+          subtext.textContent = 'מהרו! פחות מ-10 שניות לסיום הסיבוב';
+          subtext.className = 'text-xs font-bold text-rose-700 mt-1';
+        } else if (state.timeRemaining === 0) {
+          box.className = 'rounded-2xl bg-amber-50 border border-amber-300 p-4 text-center transition-colors';
+          subtext.textContent = 'הזמן הסתיים! אפשר לסכם את הסיבוב';
+          subtext.className = 'text-xs font-bold text-amber-800 mt-1';
+        } else {
+          box.className = 'rounded-2xl bg-slate-50 border border-slate-200/80 p-4 text-center transition-colors';
+          subtext.textContent = state.timerRunning ? 'הטיימר פועל...' : `${state.timerDuration} שניות לסיבוב`;
+          subtext.className = 'text-xs font-medium text-slate-500 mt-1';
+        }
+
+        // Highlight active preset button
+        document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+          const sec = Number(btn.getAttribute('data-seconds'));
+          if (sec === state.timerDuration) {
+            btn.className = 'timer-preset-btn py-1.5 px-2 rounded-xl text-xs font-bold border border-indigo-300 bg-indigo-50 text-indigo-700 cursor-pointer transition';
+          } else {
+            btn.className = 'timer-preset-btn py-1.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer transition';
+          }
+        });
+      }
+
+      function stopTimer() {
+        state.timerRunning = false;
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+        renderTimer();
+      }
+
+      function startTimer() {
+        if (state.noTimer || state.timerRunning || state.roundFinished) return;
+        if (state.timeRemaining <= 0) {
+          state.timeRemaining = state.timerDuration;
+        }
+        state.timerRunning = true;
+        renderTimer();
+
+        state.timerInterval = setInterval(() => {
+          if (state.timeRemaining > 1) {
+            state.timeRemaining -= 1;
+            if (state.timeRemaining <= 5) {
+              sound.playTick(880);
+            }
+            renderTimer();
+          } else {
+            state.timeRemaining = 0;
+            stopTimer();
+            sound.playChime();
+            showBanner('נגמר הזמן לסיבוב! בדקו את הניקוד ולחצו על "סיום סיבוב".', 'warn');
+          }
+        }, 1000);
+      }
+
+      function resetTimer(newDuration = null) {
+        stopTimer();
+        if (typeof newDuration === 'number') {
+          state.timerDuration = newDuration;
+        }
+        state.timeRemaining = state.timerDuration;
+        renderTimer();
+      }
+
+      // =========================================================================
+      // 9. ROUND LIFECYCLE & GAME RESET
+      // =========================================================================
+      function finishRound() {
+        if (state.roundFinished) return;
+        stopTimer();
+
+        const roundPoints = getCurrentRoundPoints();
+        const categories = getActiveCategories();
+        const filledCount = categories.filter(cat => normalizeHebrewWord(state.entries[cat.id]?.word).length > 0).length;
+
+        state.totalScore += roundPoints;
+        state.roundFinished = true;
+        state.history.push({
+          roundNumber: state.roundNumber,
+          letter: state.currentLetter,
+          points: roundPoints,
+          filledCount,
+        });
+
+        sound.playRoundComplete();
+        renderHeader();
+        renderCategories();
+        renderHistory();
+        showBanner(`סיבוב ${state.roundNumber} נשמר! צברתם ${roundPoints} נקודות בסיבוב זה.`, 'success');
+      }
+
+      function startNextRound() {
+        state.roundNumber += 1;
+        state.roundFinished = false;
+        initEntriesForRound();
+        resetTimer(state.timerDuration);
+
+        // Pick next unused letter automatically
+        const unused = HEBREW_LETTERS.filter(l => !state.usedLetters.has(l));
+        const pool = unused.length > 0 ? unused : HEBREW_LETTERS;
+        const nextLetter = pool[Math.floor(Math.random() * pool.length)];
+
+        state.currentLetter = nextLetter;
+        state.usedLetters.add(nextLetter);
+
+        triggerLetterPopAnimation();
+        renderHeader();
+        renderLetterSpinnerAndGrid();
+        renderCategories();
+        showBanner(`התחלנו סיבוב ${state.roundNumber} עם האות "${nextLetter}"!`, 'info');
+      }
+
+      function clearCurrentInputs() {
+        if (state.roundFinished) return;
+        initEntriesForRound();
+        renderCategories();
+        showBanner('שדות הסיבוב נוקו.', 'info');
+      }
+
+      function resetEntireGame() {
+        stopTimer();
+        state.roundNumber = 1;
+        state.currentLetter = 'א';
+        state.usedLetters = new Set(['א']);
+        state.isSpinning = false;
+        state.roundFinished = false;
+        state.totalScore = 0;
+        state.history = [];
+        state.timeRemaining = state.timerDuration;
+        initEntriesForRound();
+
+        renderHeader();
+        renderLetterSpinnerAndGrid();
+        renderCategories();
+        renderTimer();
+        renderHistory();
+        showBanner('המשחק אופס בהצלחה. בהצלחה בסיבוב הראשון!', 'info');
+      }
+
+      // =========================================================================
+      // 10. EVENT LISTENERS & INITIALIZATION
+      // =========================================================================
+      function bindEvents() {
+        document.getElementById('spin-letter-btn').addEventListener('click', spinLetterWheel);
+
+        document.getElementById('bonus-toggle-btn').addEventListener('click', () => {
+          state.includeBonus = !state.includeBonus;
+          if (state.includeBonus && !state.entries[BONUS_CATEGORY.id]) {
+            state.entries[BONUS_CATEGORY.id] = { word: '', points: 0 };
+          }
+          renderHeader();
+          renderCategories();
+          showBanner(
+            state.includeBonus ? 'קטגוריית הבונוס נוספה למשחק!' : 'קטגוריית הבונוס הוסרה.',
+            'info'
+          );
+        });
+
+        document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+          sound.enabled = !sound.enabled;
+          if (sound.enabled) sound.playTick(600);
+          renderHeader();
+        });
+
+        document.getElementById('reset-game-btn').addEventListener('click', resetEntireGame);
+
+        document.getElementById('status-banner-close').addEventListener('click', () => {
+          document.getElementById('status-banner').classList.add('hidden');
+        });
+
+        // Timer events
+        document.getElementById('no-timer-checkbox').addEventListener('change', (e) => {
+          state.noTimer = e.target.checked;
+          if (state.noTimer) stopTimer();
+          renderTimer();
+        });
+
+        document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sec = Number(btn.getAttribute('data-seconds'));
+            resetTimer(sec);
+          });
+        });
+
+        document.getElementById('timer-start-pause-btn').addEventListener('click', () => {
+          if (state.timerRunning) stopTimer();
+          else startTimer();
+        });
+
+        document.getElementById('timer-reset-btn').addEventListener('click', () => {
+          resetTimer(state.timerDuration);
+        });
+
+        // Round actions
+        document.getElementById('clear-inputs-btn').addEventListener('click', clearCurrentInputs);
+        document.getElementById('finish-round-btn').addEventListener('click', finishRound);
+        document.getElementById('next-round-btn').addEventListener('click', startNextRound);
+      }
+
+      function init() {
+        state.usedLetters.add(state.currentLetter);
+        initEntriesForRound();
+        bindEvents();
+        renderHeader();
+        renderLetterSpinnerAndGrid();
+        renderCategories();
+        renderTimer();
+        renderHistory();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
